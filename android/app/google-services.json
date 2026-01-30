@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "258450178750",
+    "project_id": "digital-business-card-fb59b",
+    "storage_bucket": "digital-business-card-fb59b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:258450178750:android:fe283f415b2fb03be5d4ef",
+        "android_client_info": {
+          "package_name": "com.example.digital_b_card_demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqBSSzzphzugp0uQS3mhxH3vZ5suUWl7A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
