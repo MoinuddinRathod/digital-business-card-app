@@ -1,3 +1,4 @@
+import 'package:digital_b_card_demo/dashboard/views/qr_share_screen.dart';
 import 'package:digital_b_card_demo/widgets/business_card_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -10,7 +11,6 @@ import '../../utils/app_textstyles.dart';
 import '../../widgets/confirm_dialogue.dart';
 import '../../widgets/global_bg.dart';
 import '../../widgets/warning_dialogue.dart';
-import '../../network/widgets/directory_selection_dialog.dart';
 import '../controllers/dashboard_controller.dart';
 import '../widgets/custom_button.dart';
 
@@ -205,7 +205,7 @@ class CardView extends GetWidget<DashboardController> {
                     ),
                     Expanded(
                       child: customButton(
-                        text: 'Send',
+                        text: 'Share',
                         onTap: () {
                           // Show directory selection dialog
                           final profile = controller.profile.value;
@@ -218,13 +218,7 @@ class CardView extends GetWidget<DashboardController> {
                             return;
                           }
 
-                          showDialog(
-                            context: context,
-                            builder: (context) => DirectorySelectionDialog(
-                              userId: userId,
-                              userName: cardName,
-                            ),
-                          );
+                          _showQRShareScreen(context);
                         },
                       ),
                     ),
@@ -235,6 +229,15 @@ class CardView extends GetWidget<DashboardController> {
           ),
         ],
       ),
+    );
+  }
+
+  // Show QR Code Share Screen (HiHello Style)
+  void _showQRShareScreen(BuildContext context) {
+    Get.to(
+      () => QRShareScreen(profile: controller.profile.value),
+      transition: Transition.downToUp,
+      duration: Duration(milliseconds: 300),
     );
   }
 }
