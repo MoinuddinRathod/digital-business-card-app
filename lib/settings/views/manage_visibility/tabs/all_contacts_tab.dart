@@ -33,13 +33,13 @@ class AllContactsTab extends GetWidget<ManageVisibilityController> {
 
             return Container(
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: greyColor.withOpacity(0.2)),
+                border: Border.all(color: greyColor.withValues(alpha: 0.2)),
               ),
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Colors.lightGreen.withOpacity(0.2),
+                  backgroundColor: Colors.lightGreen.withValues(alpha: 0.2),
                   child: Text(
                     connection.personalInfo?.firstName?.substring(0, 1) ?? "U",
                     style: const TextStyle(color: Colors.lightGreen),

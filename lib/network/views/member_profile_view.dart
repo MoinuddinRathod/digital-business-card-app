@@ -651,6 +651,15 @@ class MemberProfileView extends GetWidget<NetworkController> {
     );
   }
 
+  Color get backgroundColor {
+    if (controller.memberProfile.value.customization?.accentColor != null) {
+      return Color(
+        int.parse(controller.memberProfile.value.customization!.accentColor!),
+      );
+    }
+    return Colors.white;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -688,9 +697,11 @@ class MemberProfileView extends GetWidget<NetworkController> {
                 ),
               ],
             ),
+
             body: Obx(
               () => Container(
                 decoration: BoxDecoration(
+                  color: backgroundColor,
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(25),
                     topRight: Radius.circular(25),

@@ -36,7 +36,7 @@ class DemoTemplate4 extends StatelessWidget {
         border: Border.all(color: accentColor, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -253,7 +253,7 @@ class DemoTemplate4 extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(isPreview ? 5 : 12),
-              border: Border.all(color: primaryColor.withOpacity(0.2)),
+              border: Border.all(color: primaryColor.withValues(alpha: 0.2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,7 +264,7 @@ class DemoTemplate4 extends StatelessWidget {
                     vertical: isPreview ? 2 : 6,
                   ),
                   decoration: BoxDecoration(
-                    color: accentColor.withOpacity(0.2),
+                    color: accentColor.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(isPreview ? 2 : 12),
                   ),
                   child: Text(
@@ -533,7 +533,7 @@ class DemoTemplate4 extends StatelessWidget {
           Container(
             padding: EdgeInsets.all(isPreview ? 5 : 8),
             decoration: BoxDecoration(
-              color: accentColor.withOpacity(0.15),
+              color: accentColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(isPreview ? 5 : 8),
             ),
             child: Icon(icon, color: primaryColor, size: isPreview ? 5 : 20),
@@ -547,7 +547,7 @@ class DemoTemplate4 extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontFamily: fontFamily,
-                    color: fontColor.withOpacity(0.6),
+                    color: fontColor.withValues(alpha: 0.6),
                     fontSize: isPreview ? 2 : 16,
                     fontWeight: FontWeight.w500,
                   ),
@@ -581,7 +581,7 @@ class DemoTemplate4 extends StatelessWidget {
               text,
               style: TextStyle(
                 fontFamily: fontFamily,
-                color: fontColor.withOpacity(0.8),
+                color: fontColor.withValues(alpha: 0.8),
                 fontSize: isPreview ? 2 : 12,
               ),
             ),
@@ -598,7 +598,7 @@ class DemoTemplate4 extends StatelessWidget {
         gradient: LinearGradient(
           colors: [
             Colors.transparent,
-            accentColor.withOpacity(0.5),
+            accentColor.withValues(alpha: 0.5),
             Colors.transparent,
           ],
         ),

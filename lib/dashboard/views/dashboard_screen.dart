@@ -112,7 +112,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_routes.dart';
 import '../../notifications/views/notifications_screen.dart'
     show NotificationsScreen;
+import '../../profile/controllers/profile_setup_controller.dart';
 import '../../profile/models/user_profile_model.dart';
+import '../../profile/views/add_edit_profile/add_edit_profile_screen.dart';
 import '../../widgets/business_card_widget.dart';
 import '../controllers/dashboard_controller.dart';
 import 'card_view.dart';
@@ -153,6 +155,7 @@ class DashboardScreen extends GetWidget<DashboardController> {
                 children: [
                   GestureDetector(
                     onTap: () {
+                      Get.find<ProfileSetupController>().clearControllers();
                       Get.toNamed(AppRoutes.addEditProfileScreen);
                     },
                     child: Container(
@@ -241,12 +244,18 @@ class DashboardScreen extends GetWidget<DashboardController> {
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () {
+                          final profileCtr = Get.find<ProfileSetupController>();
+                          profileCtr.clearControllers();
                           final currentProfile =
                               controller.profiles[currentIndex.value];
+
+                          profileCtr.populateControllers(currentProfile);
+
                           // Navigate to edit screen with current profile
-                          Get.toNamed(
-                            AppRoutes.addEditProfileScreen,
-                            arguments: currentProfile,
+                          Get.to(
+                            () => AddEditProfileScreen(
+                              id: currentProfile.profileId ?? '',
+                            ),
                           );
                         },
                         icon: Icon(Icons.edit, size: 18),

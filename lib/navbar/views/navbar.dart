@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'package:get/get.dart';
-import '../../network/controllers/network_controller.dart';
+import '../../dashboard/views/scan_qr_screen.dart';
 import '../../widgets/exit_confirmation_dialogue.dart';
 import '../../widgets/global_bg.dart';
 import '../controllers/navbar_controller.dart';
@@ -47,12 +47,7 @@ class Navbar extends GetWidget<NavbarController> {
               backgroundColor: Colors.lightGreen,
               child: Icon(Icons.qr_code_scanner, color: Colors.white),
               onPressed: () async {
-                if (Get.isRegistered<NetworkController>()) {
-                  await Get.find<NetworkController>().scanAndConnect();
-                } else {
-                  final networkController = Get.put(NetworkController());
-                  await networkController.scanAndConnect();
-                }
+                Get.to(() => const QRScanningScreen());
               },
             ),
             floatingActionButtonLocation:

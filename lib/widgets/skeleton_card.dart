@@ -37,7 +37,7 @@ class _SkeletonCardState extends State<SkeletonCard>
           width: double.infinity,
           height: 220,
           decoration: BoxDecoration(
-            color: Colors.grey.withOpacity(_animation.value),
+            color: Colors.grey.withValues(alpha: _animation.value),
             borderRadius: BorderRadius.circular(16),
           ),
           padding: EdgeInsets.all(20),
@@ -51,7 +51,7 @@ class _SkeletonCardState extends State<SkeletonCard>
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -63,13 +63,13 @@ class _SkeletonCardState extends State<SkeletonCard>
                         Container(
                           height: 16,
                           width: 120,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                         ),
                         SizedBox(height: 8),
                         Container(
                           height: 12,
                           width: 180,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                         ),
                       ],
                     ),
@@ -80,13 +80,13 @@ class _SkeletonCardState extends State<SkeletonCard>
               Container(
                 height: 12,
                 width: double.infinity,
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
               ),
               SizedBox(height: 8),
               Container(
                 height: 12,
                 width: 200,
-                color: Colors.white.withOpacity(0.5),
+                color: Colors.white.withValues(alpha: 0.5),
               ),
             ],
           ),

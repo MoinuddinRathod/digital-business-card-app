@@ -83,11 +83,11 @@ class DemoTemplate3 extends StatelessWidget {
       width: isPreview ? 240 : 340,
       padding: EdgeInsets.all(isPreview ? 5 : 8.0),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.95),
+        color: Colors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(isPreview ? 5 : 8.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: isPreview ? 5 : 20,
             offset: const Offset(0, 4),
           ),
@@ -149,7 +149,7 @@ class DemoTemplate3 extends StatelessWidget {
       margin: EdgeInsets.only(bottom: isPreview ? 5 : 8),
       padding: EdgeInsets.all(isPreview ? 5 : 8.0),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.9),
+        color: Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(isPreview ? 5 : 8.0),
       ),
       child: Row(
@@ -183,7 +183,7 @@ class DemoTemplate3 extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(isPreview ? 5 : 8.0),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.9),
+        color: Colors.white.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(isPreview ? 5 : 8.0),
       ),
       child: Column(
@@ -471,7 +471,7 @@ class DemoTemplate3 extends StatelessWidget {
                 borderRadius: BorderRadius.circular(isPreview ? 5 : 8),
                 boxShadow: [
                   BoxShadow(
-                    color: primaryColor.withOpacity(0.3),
+                    color: primaryColor.withValues(alpha: 0.3),
                     blurRadius: isPreview ? 5 : 8,
                     offset: const Offset(0, 4),
                   ),

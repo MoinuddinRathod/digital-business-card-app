@@ -7,15 +7,14 @@ import '../../profile/controllers/profile_setup_controller.dart';
 import '../../profile/views/add_edit_profile/add_edit_profile_screen.dart';
 import '../../settings/controllers/manage_visibility_controller.dart';
 import '../../settings/views/manage_visibility/manage_visibility_screen.dart';
-import '../../utils/app_textstyles.dart';
 import '../../widgets/confirm_dialogue.dart';
 import '../../widgets/global_bg.dart';
-import '../../widgets/warning_dialogue.dart';
 import '../controllers/dashboard_controller.dart';
 import '../widgets/custom_button.dart';
 
 class CardView extends GetWidget<DashboardController> {
   CardView({super.key});
+
   final mvCtr = Get.put(ManageVisibilityController());
 
   @override
@@ -47,107 +46,10 @@ class CardView extends GetWidget<DashboardController> {
                 ),
               ),
               actions: [
-                PopupMenuButton(
-                  icon: Icon(Icons.more_horiz),
-                  itemBuilder: (context) {
-                    return [
-                      if (!(controller.isCurrentSetAsDefault.value))
-                        PopupMenuItem(
-                          value: 'set_as_default',
-                          child: Text(
-                            'Set as default',
-                            style: AppTextStyle.mediumTextstyle.copyWith(
-                              color: Colors.green,
-                            ),
-                          ),
-                        ),
-                      if (!(controller.isCurrentSetAsDefault.value))
-                        PopupMenuItem(
-                          value: 'manage_visibility',
-                          child: Text(
-                            'Manage Visibility',
-                            style: AppTextStyle.mediumTextstyle.copyWith(
-                              color: Colors.blue,
-                            ),
-                          ),
-                        ),
-                      if (!(controller.isCurrentSetAsDefault.value))
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(
-                            'delete',
-                            style: AppTextStyle.mediumTextstyle.copyWith(
-                              color: Colors.red,
-                            ),
-                          ),
-                        ),
-
-                      PopupMenuItem(
-                        value: 'duplicate',
-                        child: Text(
-                          'duplicate',
-                          style: AppTextStyle.mediumTextstyle.copyWith(
-                            color: const Color.fromARGB(255, 21, 16, 16),
-                          ),
-                        ),
-                      ),
-                    ];
-                  },
-                  onSelected: (value) async {
-                    if (value == 'set_as_default') {
-                      if (!(controller.isCurrentSetAsDefault.value)) {
-                        controller.setDefaultProfile(
-                          controller.profile.value.profileId!,
-                        );
-                      } else {
-                        Get.snackbar(
-                          'Oops!',
-                          'This profile is already set as default',
-                        );
-                      }
-                    }
-                    if (value == 'manage_visibility') {
-                      Get.to(
-                        () => ManageVisibilityScreen(
-                          name: controller.profile.value.cardName,
-                          profileId: controller.profile.value.profileId!,
-                        ),
-                      );
-                    }
-                    if (value == 'delete') {
-                      controller.isCurrentSetAsDefault.value
-                          ? showIconWarningDialog(
-                              title: 'Oops!',
-                              message:
-                                  'You cannot delete the default controller.profile, set another controller.profile as default first',
-                            )
-                          : showConfirmDialog(
-                              title: 'Delete controller.profile',
-                              content:
-                                  'Are you sure you want to delete this controller.profile?',
-                              onConfirm: () {
-                                Get.back();
-                                controller.deleteProfile(
-                                  controller.profile.value.profileId!,
-                                );
-                              },
-                            );
-                    }
-
-                    if (value == 'duplicate') {
-                      final profileController =
-                          Get.find<ProfileSetupController>();
-                      profileController.populateControllers(
-                        controller.profile.value,
-                      );
-                      await Get.to(
-                        () => AddEditProfileScreen(
-                          id: controller.profile.value.profileId ?? '',
-                          isDuplicate: true,
-                        ),
-                      );
-                      controller.fetchProfiles();
-                    }
+                IconButton(
+                  icon: const Icon(Icons.more_horiz),
+                  onPressed: () {
+                    _showProfileOptionsBottomSheet(context);
                   },
                 ),
               ],
@@ -176,7 +78,6 @@ class CardView extends GetWidget<DashboardController> {
                 ),
               ),
             ),
-
             bottomSheet: Container(
               color: Colors.transparent,
               child: Padding(
@@ -191,6 +92,7 @@ class CardView extends GetWidget<DashboardController> {
                         onTap: () async {
                           final profileController =
                               Get.find<ProfileSetupController>();
+                          profileController.clearControllers();
                           profileController.populateControllers(
                             controller.profile.value,
                           );
@@ -207,17 +109,14 @@ class CardView extends GetWidget<DashboardController> {
                       child: customButton(
                         text: 'Share',
                         onTap: () {
-                          // Show directory selection dialog
                           final profile = controller.profile.value;
                           final userId =
                               LocalStorageService().getUserID() ?? '';
                           final cardName = profile.cardName;
-
                           if (userId.isEmpty) {
                             Get.snackbar('Error', 'User ID not found');
                             return;
                           }
-
                           _showQRShareScreen(context);
                         },
                       ),
@@ -232,7 +131,193 @@ class CardView extends GetWidget<DashboardController> {
     );
   }
 
-  // Show QR Code Share Screen (HiHello Style)
+  void _showProfileOptionsBottomSheet(BuildContext context) {
+    final isAlreadyDefault = controller.isCurrentSetAsDefault.value;
+    final profile = controller.profile.value;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drag handle
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(top: 8, bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                // Title
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    profile.cardName ?? "Business Card",
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(height: 1),
+
+                // Set as Default (only show if not already default)
+                if (!isAlreadyDefault)
+                  _buildTile(
+                    icon: Icons.check_circle_outline,
+                    title: "Set as Default",
+                    subtitle: "Make this your primary profile",
+                    color: Colors.green,
+                    onTap: () {
+                      Navigator.pop(context);
+                      controller.setDefaultProfile(profile.profileId!);
+                    },
+                  ),
+
+                // Manage Visibility (only show if not default)
+                if (!isAlreadyDefault)
+                  _buildTile(
+                    icon: Icons.visibility_outlined,
+                    title: "Manage Visibility",
+                    subtitle: "Control who can see this card",
+                    color: Colors.blue,
+                    onTap: () {
+                      Navigator.pop(context);
+                      Get.to(
+                        () => ManageVisibilityScreen(
+                          name: profile.cardName,
+                          profileId: profile.profileId!,
+                        ),
+                      );
+                    },
+                  ),
+
+                // Delete (only show if not default)
+                if (!isAlreadyDefault)
+                  _buildTile(
+                    icon: Icons.delete_outline,
+                    title: "Delete",
+                    subtitle: "Remove this profile permanently",
+                    color: Colors.red,
+                    onTap: () {
+                      Navigator.pop(context);
+                      showConfirmDialog(
+                        title: 'Delete Profile',
+                        content:
+                            'Are you sure you want to delete this profile?',
+                        onConfirm: () {
+                          Get.back();
+                          controller.deleteProfile(profile.profileId!);
+                        },
+                      );
+                    },
+                  ),
+
+                // Duplicate (always show)
+                _buildTile(
+                  icon: Icons.copy_outlined,
+                  title: "Duplicate",
+                  subtitle: "Create a copy of this profile",
+                  color: const Color.fromARGB(255, 21, 16, 16),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    final profileController =
+                        Get.find<ProfileSetupController>();
+                    profileController.clearControllers();
+                    profileController.populateControllers(
+                      controller.profile.value,
+                    );
+                    await Get.to(
+                      () => AddEditProfileScreen(
+                        id: controller.profile.value.profileId ?? '',
+                        isDuplicate: true,
+                      ),
+                    );
+                    controller.fetchProfiles();
+                  },
+                ),
+
+                const SizedBox(height: 16),
+                // Cancel button
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 8,
+                  ),
+                  child: InkWell(
+                    onTap: () => Navigator.pop(context),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        "Cancel",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Helper method for consistent list tile style
+  Widget _buildTile({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    Color? color,
+    VoidCallback? onTap,
+    bool enabled = true,
+  }) {
+    final textColor = enabled ? (color ?? Colors.black87) : Colors.grey[500]!;
+    return ListTile(
+      enabled: enabled,
+      leading: Icon(icon, color: textColor),
+      title: Text(
+        title,
+        style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
+      ),
+      subtitle: subtitle != null
+          ? Text(
+              subtitle,
+              style: TextStyle(color: Colors.grey[600], fontSize: 13),
+            )
+          : null,
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+    );
+  }
+
+  // Show QR Code Share Screen
   void _showQRShareScreen(BuildContext context) {
     Get.to(
       () => QRShareScreen(profile: controller.profile.value),

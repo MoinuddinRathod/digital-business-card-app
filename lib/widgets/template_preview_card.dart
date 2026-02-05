@@ -37,7 +37,7 @@ class TemplatePreviewCard extends StatelessWidget {
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.lightGreen.withOpacity(0.3),
+                    color: Colors.lightGreen.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),

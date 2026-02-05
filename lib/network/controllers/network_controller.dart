@@ -645,7 +645,10 @@ class NetworkController extends GetxController
         });
       });
 
-      // 3. Trigger Notification
+      // 3. Trigger Notification - SEND TO TARGET USER, NOT SENDER
+      log(
+        '🔔 CONNECTION: Sending notification to TARGET user $targetUid about new connection from $myUid ($myName)',
+      );
       await NotificationService.triggerNotification(
         receiverId: targetUid,
         type: NotificationType.new_connection,
@@ -654,6 +657,7 @@ class NetworkController extends GetxController
         senderName: myName,
       );
 
+      log('✅ Notification sent to target user $targetUid');
       contactData.isConnected = true;
       isConnected[targetUid] = true;
       await DatabaseHelper.instance.updateContact(contactData);
@@ -661,7 +665,7 @@ class NetworkController extends GetxController
     } catch (e) {
       Get.back();
       Get.closeAllSnackbars();
-      log("Error Failed to connect : $e");
+      log("❌ ERROR in quick connect: $e");
     }
   }
 
@@ -744,7 +748,10 @@ class NetworkController extends GetxController
         });
       });
 
-      // Trigger Notification
+      // Trigger Notification - SEND TO TARGET USER, NOT SENDER
+      log(
+        '🔔 CONNECTION: Sending notification to TARGET user $targetUid about new connection from $myUid ($myName)',
+      );
       await NotificationService.triggerNotification(
         receiverId: targetUid,
         type: NotificationType.new_connection,
@@ -753,13 +760,14 @@ class NetworkController extends GetxController
         senderName: myName,
       );
 
+      log('✅ Notification sent to target user $targetUid');
       await DatabaseHelper.instance.updateConnectStatus(targetUid, true);
       isConnected[userProfile.userId!] = true;
       isConnected[targetUid] = true;
       Get.back();
     } catch (e) {
       Get.back();
-      log("error to connect user : $e");
+      log("❌ ERROR in connectUserFromConnection: $e");
     }
   }
 
@@ -811,22 +819,28 @@ class NetworkController extends GetxController
 
   Future<void> trackProfileView(String targetUserId) async {
     final myUid = FirebaseAuth.instance.currentUser?.uid;
-    if (myUid == null || myUid == targetUserId) return;
+    if (myUid == null || myUid == targetUserId) {
+      log('⚠️ Cannot track: myUid=$myUid, targetUserId=$targetUserId');
+      return;
+    }
 
     try {
+      log('👀 PROFILE VIEW INITIATED | Viewer: $myUid → Target: $targetUserId');
+
       // Fetch my name
       final myUserDoc = await _db.collection('users').doc(myUid).get();
       final myName = myUserDoc.data()?['displayName'] ?? 'Someone';
 
-      await NotificationService.triggerNotification(
+      log('ℹ️ Viewer name: $myName');
+
+      // Use the new profile view notification method with daily frequency limiting
+      await NotificationService.triggerProfileViewNotification(
         receiverId: targetUserId,
-        type: NotificationType.profile_view,
-        title: "Profile Viewed",
-        body: "$myName viewed your profile.",
+        viewingUserId: myUid,
         senderName: myName,
       );
     } catch (e) {
-      log("Error tracking profile view: $e");
+      log("❌ ERROR in trackProfileView: $e");
     }
   }
 
@@ -982,7 +996,7 @@ class NetworkController extends GetxController
   }
 
   // Scan Feature
-  Future<void> scanAndConnect() async {
+  Future<void> scanAndConnect({required String qrString}) async {
     Get.dialog(
       Dialog(
         backgroundColor: Colors.transparent,
@@ -1001,7 +1015,7 @@ class NetworkController extends GetxController
                   CircularProgressIndicator(color: Colors.lightGreen),
                   SizedBox(height: 20),
                   Text(
-                    "Scanning...",
+                    "Just moment...",
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -1014,8 +1028,6 @@ class NetworkController extends GetxController
     );
 
     try {
-      await Future.delayed(Duration(seconds: 2)); // Simulate scanning delay
-
       // 1. Fetch potential users (excluding current user)
       final myUid = FirebaseAuth.instance.currentUser?.uid;
       if (myUid == null) {
@@ -1023,61 +1035,48 @@ class NetworkController extends GetxController
         return;
       }
 
-      // Optimization: Try to use suggestedConnections if available
-      if (suggestedConnections.isNotEmpty) {
-        final randomUser =
-            suggestedConnections[Random().nextInt(suggestedConnections.length)];
-        memberProfile.value = randomUser;
-        memberProfile.value.userId = randomUser.userId;
-        Get.back();
-        Get.to(() => MemberProfileView());
-        return;
+      // here we will differentiate userid and profile id by split
+      final parts = qrString.split(',');
+      final userID = parts[0];
+      final profileID = parts[1];
+
+      // Fetch their default profile
+      final profilesSnapshot = await db
+          .collection('users')
+          .doc(userID)
+          .collection('profiles')
+          .where('profile_id', isEqualTo: profileID)
+          .get();
+
+      UserProfileModel? userProfile;
+
+      if (profilesSnapshot.docs.isNotEmpty) {
+        userProfile = UserProfileModel.fromFirestore(
+          profilesSnapshot.docs.first.data(),
+        );
+      } else {
+        // Fallback to any profile
+        final anyProfileSnapshot = await db
+            .collection('users')
+            .doc(userID)
+            .collection('profiles')
+            .limit(1)
+            .get();
+        if (anyProfileSnapshot.docs.isNotEmpty) {
+          userProfile = UserProfileModel.fromFirestore(
+            anyProfileSnapshot.docs.first.data(),
+          );
+        }
       }
 
-      // Fallback: Fetch random user from Firestore
-      final usersSnapshot = await db.collection('users').limit(50).get();
-      final docs = usersSnapshot.docs.where((doc) => doc.id != myUid).toList();
-
-      if (docs.isNotEmpty) {
-        final randomDoc = docs[Random().nextInt(docs.length)];
-
-        // Fetch their default profile
-        final profilesSnapshot = await randomDoc.reference
-            .collection('profiles')
-            .where('isPrimary', isEqualTo: true)
-            .get();
-
-        UserProfileModel? userProfile;
-
-        if (profilesSnapshot.docs.isNotEmpty) {
-          userProfile = UserProfileModel.fromFirestore(
-            profilesSnapshot.docs.first.data(),
-          );
-        } else {
-          // Fallback to any profile
-          final anyProfileSnapshot = await randomDoc.reference
-              .collection('profiles')
-              .limit(1)
-              .get();
-          if (anyProfileSnapshot.docs.isNotEmpty) {
-            userProfile = UserProfileModel.fromFirestore(
-              anyProfileSnapshot.docs.first.data(),
-            );
-          }
-        }
-
-        if (userProfile != null) {
-          memberProfile.value = userProfile;
-          memberProfile.value.userId = randomDoc.id;
-          Get.back();
-          Get.to(() => MemberProfileView());
-        } else {
-          Get.back();
-          Get.snackbar("Scan Result", "User found but no profile available.");
-        }
+      if (userProfile != null) {
+        memberProfile.value = userProfile;
+        memberProfile.value.userId = userID;
+        Get.back();
+        Get.off(() => MemberProfileView());
       } else {
         Get.back();
-        Get.snackbar("Scan Result", "No users found.");
+        Get.snackbar("Scan Result", "User found but no profile available.");
       }
     } catch (e) {
       Get.back();

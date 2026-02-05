@@ -34,13 +34,13 @@ class AllDirectoriesTab extends GetWidget<ManageVisibilityController> {
 
             return Container(
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.05),
+                color: Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: greyColor.withOpacity(0.2)),
+                border: Border.all(color: greyColor.withValues(alpha: 0.2)),
               ),
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Colors.orange.withOpacity(0.2),
+                  backgroundColor: Colors.orange.withValues(alpha: 0.2),
                   child: const Icon(
                     Icons.folder_shared_outlined,
                     color: Colors.orange,

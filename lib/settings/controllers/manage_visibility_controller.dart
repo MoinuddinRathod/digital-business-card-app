@@ -17,8 +17,8 @@ class ManageVisibilityController extends GetxController
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  final NetworkController _networkController = Get.find<NetworkController>();
-  final DirectoryController _directoryController =
+  NetworkController get _networkController => Get.find<NetworkController>();
+  DirectoryController get _directoryController =>
       Get.find<DirectoryController>();
   final LocalStorageService _storage = LocalStorageService();
 

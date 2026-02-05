@@ -123,6 +123,7 @@ class SettingsScreen extends GetView<SettingsController> {
                         // Contact Syncing switch (styled like Notifications)
                         Obx(
                           () => _buildMenuItem(
+                            wantPadding: false,
                             icon: Icons.sync,
                             title: 'Contact Syncing',
                             hasSwitch: true,
@@ -245,6 +246,7 @@ class SettingsScreen extends GetView<SettingsController> {
   }
 
   Widget _buildMenuItem({
+    bool wantPadding = true,
     required IconData icon,
     required String title,
     bool hasTrailing = false,
@@ -255,7 +257,10 @@ class SettingsScreen extends GetView<SettingsController> {
     Function()? onTap,
   }) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+      margin: EdgeInsets.symmetric(
+        horizontal: wantPadding ? 10 : 0,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),

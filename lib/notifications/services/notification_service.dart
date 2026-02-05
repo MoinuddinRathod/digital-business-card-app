@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import '../models/notification_model.dart';
 import '../controllers/notification_controller.dart';
+import '../../network/services/local_db_service.dart';
+import 'send_notification_service.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -114,6 +116,20 @@ class NotificationService {
         onDidReceiveNotificationResponse: _handleLocalNotificationResponse,
       );
 
+      // Create Android notification channel
+      const AndroidNotificationChannel channel = AndroidNotificationChannel(
+        'high_importance_channel',
+        'High Importance Notifications',
+        description: 'This channel is used for important notifications',
+        importance: Importance.max,
+      );
+
+      await flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.createNotificationChannel(channel);
+
       log('✅ Local notifications initialized');
     } catch (e) {
       log('❌ Error initializing local notifications: $e');
@@ -213,13 +229,14 @@ class NotificationService {
     }
 
     try {
+      // Use set with merge to avoid errors if user document doesn't exist
       await _db
           .collection('users')
           .doc(user.uid)
-          .update({
+          .set({
             'fcmToken': token,
             'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-          })
+          }, SetOptions(merge: true))
           .timeout(
             const Duration(seconds: 10),
             onTimeout: () {
@@ -256,13 +273,14 @@ class NotificationService {
     }
   }
 
-  // Send notification via FCM and show locally
+  /// Send notification by saving to Firestore and sending FCM directly
   static Future<void> triggerNotification({
     required String receiverId,
     required NotificationType type,
     required String title,
     required String body,
     String? senderName,
+    String? imageUrl,
   }) async {
     final senderId = _auth.currentUser?.uid;
     if (senderId == null) {
@@ -270,10 +288,29 @@ class NotificationService {
       return;
     }
 
+    // Don't send notification to self
+    if (senderId == receiverId) {
+      log('⚠️ Cannot send notification to self');
+      return;
+    }
+
     try {
-      // Step 1: Always save notification to Firestore (for in-app display)
+      log(
+        '📤 Sending ${type.toString().split('.').last} notification | To: $receiverId, From: $senderId',
+      );
+
+      // Step 1: Verify receiver exists
+      final receiverDoc = await _db.collection('users').doc(receiverId).get();
+      if (!receiverDoc.exists) {
+        log('❌ ERROR: Receiver user document does not exist: $receiverId');
+        return;
+      }
+
+      log('✅ Receiver document verified: $receiverId');
+
+      // Step 2: Save notification to Firestore
       final notification = NotificationModel(
-        id: '', // Firestore will generate
+        id: '',
         type: type,
         title: title,
         body: body,
@@ -288,38 +325,68 @@ class NotificationService {
           .collection('notifications')
           .add(notification.toFirestore());
 
-      log('✅ Notification saved to Firestore for $receiverId');
+      log('✅ Notification saved | ID: ${docRef.id}');
 
-      // Step 2: Show local notification to the receiver if they are online
-      // This is done through a Cloud Function or direct app call
-      try {
-        // Try to call Cloud Function for server-side push
-        final functionCalled = await _callCloudFunction(
-          receiverId: receiverId,
-          title: title,
-          body: body,
-          type: type.toString().split('.').last,
-          senderName: senderName ?? 'Unknown',
-
-          notificationId: docRef.id,
-        );
-
-        if (functionCalled) {
-          log('✅ FCM notification sent via Cloud Function to $receiverId');
-        } else {
-          log(
-            '⚠️ Cloud Function not available, will show via Firestore listener',
-          );
-        }
-      } catch (e) {
-        log('⚠️ Error calling Cloud Function: $e');
-      }
+      // Step 3: Send FCM notification directly
+      await _sendFcmNotification(
+        receiverId: receiverId,
+        title: title,
+        body: body,
+        imageUrl: imageUrl,
+        data: {
+          'notificationId': docRef.id,
+          'type': type.toString().split('.').last,
+          'senderId': senderId,
+          'senderName': senderName ?? '',
+        },
+      );
     } catch (e) {
-      log('❌ Error triggering notification: $e');
+      log('❌ ERROR in triggerNotification: $e');
     }
   }
 
-  // Show local notification for user (for both app open and background)
+  /// Send FCM notification using HTTP v1 API
+  static Future<void> _sendFcmNotification({
+    required String receiverId,
+    required String title,
+    required String body,
+    String? imageUrl,
+    Map<String, dynamic>? data,
+  }) async {
+    try {
+      // Fetch receiver's FCM token
+      final receiverDoc = await _db.collection('users').doc(receiverId).get();
+      final fcmToken = receiverDoc.data()?['fcmToken'] as String?;
+
+      if (fcmToken == null || fcmToken.isEmpty) {
+        log(
+          '⚠️ No FCM token for receiver $receiverId - notification saved to Firestore only',
+        );
+        return;
+      }
+
+      log('📱 FCM token found: ${fcmToken.substring(0, 20)}...');
+
+      // Send notification using FCM HTTP v1 API
+      final success = await SendNotificationService.sendNotificationUsingApi(
+        token: fcmToken,
+        title: title,
+        body: body,
+        imageUrl: imageUrl,
+        data: data,
+      );
+
+      if (success) {
+        log('✅ FCM notification sent successfully to $receiverId');
+      } else {
+        log('⚠️ FCM notification failed to send to $receiverId');
+      }
+    } catch (e) {
+      log('❌ Error sending FCM notification: $e');
+    }
+  }
+
+  /// Show local notification for user (for both app open and background)
   static Future<void> showNotificationLocally({
     required String title,
     required String body,
@@ -355,7 +422,6 @@ class NotificationService {
       await flutterLocalNotificationsPlugin.show(
         title.hashCode,
         title,
-
         body,
         notificationDetails,
         payload: payload ?? '',
@@ -367,45 +433,101 @@ class NotificationService {
     }
   }
 
-  // Helper to call Cloud Function dynamically
-  static Future<bool> _callCloudFunction({
+  /// Trigger profile view notification with daily frequency limiting
+  static Future<void> triggerProfileViewNotification({
     required String receiverId,
-    required String title,
-    required String body,
-    required String type,
+    required String viewingUserId,
     required String senderName,
-    String? notificationId,
   }) async {
+    // Validate inputs
+    if (viewingUserId == receiverId) {
+      log('⚠️ User viewing their own profile - notification skipped');
+      return;
+    }
+
+    if (viewingUserId.isEmpty || receiverId.isEmpty) {
+      log(
+        '❌ ERROR: Invalid user IDs - viewing=$viewingUserId, receiver=$receiverId',
+      );
+      return;
+    }
+
     try {
-      // Try to import and use firebase_functions if available
-      final httpCallable = await Future.delayed(Duration.zero, () async {
-        // This approach allows graceful fallback if package not available
-        // In production, add: firebase_functions: ^2.2.0 to pubspec.yaml
-        // Then uncomment the code below:
+      log(
+        '👀 PROFILE VIEW | Viewer: $viewingUserId → Target: $receiverId ($senderName)',
+      );
 
-        /*
-        final firebaseFunctions = FirebaseFunctions.instance;
-        final callable = firebaseFunctions.httpsCallable('sendNotification');
+      // Step 1: Check daily frequency limit
+      log('🔍 Checking daily frequency limit...');
+      final shouldSend = await DatabaseHelper.instance
+          .shouldSendProfileViewNotification(
+            viewingUserId: viewingUserId,
+            targetUserId: receiverId,
+          );
 
-        await callable.call({
-          'receiverId': receiverId,
-          'title': title,
-          'body': body,
-          'type': type,
+      if (!shouldSend) {
+        log(
+          '⏭️ SKIPPED: Already sent today (viewer=$viewingUserId, target=$receiverId)',
+        );
+        return;
+      }
+
+      log('✅ Frequency check PASSED - proceeding');
+
+      // Step 2: Verify receiver exists
+      log('🔍 Verifying receiver exists...');
+      final receiverDoc = await _db.collection('users').doc(receiverId).get();
+      if (!receiverDoc.exists) {
+        log('❌ ERROR: Receiver not found: $receiverId');
+        return;
+      }
+
+      log('✅ Receiver verified: $receiverId');
+
+      // Step 3: Save notification to Firestore
+      log('💾 Saving notification...');
+      final notification = NotificationModel(
+        id: '',
+        type: NotificationType.profile_view,
+        title: 'Profile Viewed',
+        body: '$senderName viewed your profile.',
+        senderId: viewingUserId,
+        senderName: senderName,
+        timestamp: DateTime.now(),
+      );
+
+      final notifDocRef = await _db
+          .collection('users')
+          .doc(receiverId)
+          .collection('notifications')
+          .add(notification.toFirestore());
+
+      log('✅ SAVED | users/$receiverId/notifications/${notifDocRef.id}');
+
+      // Step 4: Send FCM notification
+      log('📱 Sending FCM...');
+      await _sendFcmNotification(
+        receiverId: receiverId,
+        title: 'Profile Viewed',
+        body: '$senderName viewed your profile.',
+        data: {
+          'notificationId': notifDocRef.id,
+          'type': 'profile_view',
+          'senderId': viewingUserId,
           'senderName': senderName,
-          'notificationId': notificationId,
-        });
-        return true;
-        */
+        },
+      );
 
-        // For now, return false to indicate Cloud Function not available
-        return false;
-      });
+      // Step 5: Track the profile view in local database
+      log('📊 Tracking locally...');
+      await DatabaseHelper.instance.trackProfileView(
+        viewingUserId: viewingUserId,
+        targetUserId: receiverId,
+      );
 
-      return httpCallable;
+      log('✅ COMPLETE | Profile view notification sent and tracked');
     } catch (e) {
-      log('Cloud Function call error: $e');
-      return false;
+      log('❌ ERROR in profile view notification: $e');
     }
   }
 }

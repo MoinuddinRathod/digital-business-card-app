@@ -27,12 +27,16 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'digital_b_card.db');
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('PRAGMA foreign_keys = ON');
         await _createContactsTable(db);
       },
-
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createProfileViewTrackingTable(db);
+        }
+      },
       onOpen: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -172,7 +176,34 @@ class DatabaseHelper {
 
     ''');
 
+    await _createProfileViewTrackingTable(db);
     await _createIndexes(db);
+  }
+
+  Future<void> _createProfileViewTrackingTable(Database db) async {
+    // Profile view tracking table - tracks when a user viewed another user's profile
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS profile_view_tracking (
+  viewing_user_id TEXT NOT NULL,
+  target_user_id TEXT NOT NULL,
+  
+  last_view_date TEXT NOT NULL,        -- Date in 'yyyy-MM-dd' format
+  last_notification_sent_at INTEGER NOT NULL,  -- Timestamp in milliseconds
+  
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  
+  PRIMARY KEY (viewing_user_id, target_user_id)
+);
+    ''');
+
+    // Index on viewing_user_id for fast lookups
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_profile_view_tracking_viewing_user_id ON profile_view_tracking(viewing_user_id)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_profile_view_tracking_target_user_id ON profile_view_tracking(target_user_id)',
+    );
   }
 
   // query to store contact in db
@@ -1110,5 +1141,71 @@ class DatabaseHelper {
       );
     }
     return null;
+  }
+
+  /// Profile View Tracking Methods
+
+  /// Check if a notification should be sent for profile view
+  /// Returns true if:
+  /// - This is the first time viewing this profile today, or
+  /// - The last notification was sent on a different day
+  Future<bool> shouldSendProfileViewNotification({
+    required String viewingUserId,
+    required String targetUserId,
+  }) async {
+    final db = await database;
+    final today = _getDateString(DateTime.now());
+
+    final result = await db.query(
+      'profile_view_tracking',
+      where: 'viewing_user_id = ? AND target_user_id = ?',
+      whereArgs: [viewingUserId, targetUserId],
+      limit: 1,
+    );
+
+    if (result.isEmpty) {
+      // First time viewing this profile
+      return true;
+    }
+
+    final lastViewDate = result.first['last_view_date'] as String;
+
+    // If the last view was on a different day, send notification
+    return lastViewDate != today;
+  }
+
+  /// Track profile view and update notification timestamp
+  /// This should be called after a notification is sent
+  Future<void> trackProfileView({
+    required String viewingUserId,
+    required String targetUserId,
+  }) async {
+    final db = await database;
+    final today = _getDateString(DateTime.now());
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    await db.insert('profile_view_tracking', {
+      'viewing_user_id': viewingUserId,
+      'target_user_id': targetUserId,
+      'last_view_date': today,
+      'last_notification_sent_at': now,
+      'created_at': now,
+      'updated_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Get date string in 'yyyy-MM-dd' format
+  String _getDateString(DateTime date) {
+    return '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Clear all profile view tracking for a user (e.g., on logout)
+  Future<void> clearProfileViewTracking(String userId) async {
+    final db = await database;
+    await db.delete(
+      'profile_view_tracking',
+      where: 'viewing_user_id = ? OR target_user_id = ?',
+      whereArgs: [userId, userId],
+    );
   }
 }

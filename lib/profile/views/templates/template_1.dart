@@ -213,7 +213,6 @@ class Template1 extends StatelessWidget {
   }
 
   Widget _buildContactInfo() {
-    print(": : : : : : ::  ---> > > > >${profile.personalInfo!.mobile}");
     bool hasPhones = profile.personalInfo!.mobile.isNotEmpty;
     bool hasEmail =
         profile.personalInfo!.email != null &&
@@ -222,8 +221,6 @@ class Template1 extends StatelessWidget {
         profile.personalInfo!.address != null &&
         profile.personalInfo!.address!.isNotEmpty;
 
-    print(": : : : : : ::  ---> > > > >${hasPhones} ${hasEmail} ${hasAddress}");
-    print(": : : : : : ::  ---> > > > >${profile.personalInfo!.address}");
     if (!hasPhones && !hasEmail && !hasAddress) {
       return SizedBox.shrink();
     } else {
@@ -555,17 +552,8 @@ class Template1 extends StatelessWidget {
                               ),
                               // Buy Online Button
                               SizedBox(
-                                width: double.infinity,
                                 child: Container(
-                                  child: Center(
-                                    child: Text(
-                                      'Buy Online',
-                                      style: AppTextStyle.regularStyle.copyWith(
-                                        fontSize: 14,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
+                                  width: double.infinity,
 
                                   padding: EdgeInsets.symmetric(
                                     vertical: 4,
@@ -575,6 +563,15 @@ class Template1 extends StatelessWidget {
                                     color: primaryColor,
 
                                     borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      'Buy Online',
+                                      style: AppTextStyle.regularStyle.copyWith(
+                                        fontSize: 14,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),

@@ -17,7 +17,6 @@ class NotificationController extends GetxController {
   void onInit() {
     super.onInit();
     NotificationService.initialize();
-    _startNotificationListener();
   }
 
   @override
@@ -105,68 +104,6 @@ class NotificationController extends GetxController {
       print('❌ Mark as read timed out');
     } catch (e) {
       print('❌ Error marking notification as read: $e');
-    }
-  }
-
-  void _startNotificationListener() {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) {
-      print('⚠️ Cannot start listener: User not authenticated');
-      return;
-    }
-
-    try {
-      _notificationSubscription = _db
-          .collection('users')
-          .doc(uid)
-          .collection('notifications')
-          .orderBy('timestamp', descending: true)
-          .limit(50)
-          .snapshots()
-          .listen(
-            (snapshot) {
-              try {
-                final newNotifications = snapshot.docs
-                    .map((doc) => NotificationModel.fromFirestore(doc))
-                    .toList();
-
-                // Check for strictly new unread notifications to show snackbar
-                if (notifications.isNotEmpty) {
-                  for (var newNotif in newNotifications) {
-                    final isExisting = notifications.any(
-                      (n) => n.id == newNotif.id,
-                    );
-
-                    // Only show snackbar for new unread notifications
-                    if (!isExisting && !newNotif.isRead) {
-                      print('🔔 New notification received: ${newNotif.title}');
-
-                      // Show snackbar for new notification
-                      Get.snackbar(
-                        newNotif.title,
-                        newNotif.body,
-                        snackPosition: SnackPosition.TOP,
-                        duration: const Duration(seconds: 4),
-                        onTap: (_) => Get.toNamed('/notifications'),
-                      );
-                    }
-                  }
-                }
-
-                notifications.assignAll(newNotifications);
-              } catch (e) {
-                print('❌ Error processing notification snapshot: $e');
-              }
-            },
-            onError: (error) {
-              print('❌ Error in notification listener: $error');
-            },
-            cancelOnError: false,
-          );
-
-      print('✅ Notification listener started');
-    } catch (e) {
-      print('❌ Error starting notification listener: $e');
     }
   }
 }

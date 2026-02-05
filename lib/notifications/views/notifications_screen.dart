@@ -113,7 +113,7 @@ class NotificationsScreen extends GetView<NotificationController> {
               ? null
               : [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 2),
                   ),
@@ -139,7 +139,7 @@ class NotificationsScreen extends GetView<NotificationController> {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: accentColor?.withOpacity(0.15),
+                        backgroundColor: accentColor?.withValues(alpha: 0.15),
                         child: Icon(icon, color: accentColor, size: 26),
                       ),
                       const SizedBox(width: 16),

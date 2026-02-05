@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../core/services/image_service.dart';
 import '../../../core/services/local_storage_service.dart';
-import '../../../notifications/models/notification_model.dart';
 import '../../../notifications/services/notification_service.dart';
 import '../../../utils/app_colors.dart';
 import '../../../utils/app_textstyles.dart';
@@ -172,14 +171,19 @@ class ContactsTab extends GetWidget<NetworkController> {
                           controller.memberProfile.value = user;
                           Get.to(() => MemberProfileView());
                           if (user.userId != null) {
-                            await NotificationService.triggerNotification(
-                              receiverId: user.userId!,
-                              type: NotificationType.profile_view,
-                              title: "${user.cardName}",
-                              body: "Someone viewed your profile",
-                              senderName:
-                                  user.personalInfo?.firstName ?? 'A user',
-                            );
+                            final myUid =
+                                LocalStorageService().getUserID() ?? '';
+                            final myName =
+                                user.personalInfo?.firstName ?? 'A user';
+
+                            if (myUid.isNotEmpty) {
+                              // Use the new profile view notification method with daily frequency limiting
+                              await NotificationService.triggerProfileViewNotification(
+                                receiverId: user.userId!,
+                                viewingUserId: myUid,
+                                senderName: myName,
+                              );
+                            }
                           }
                         },
                         child: Container(
