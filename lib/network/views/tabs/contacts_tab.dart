@@ -173,15 +173,12 @@ class ContactsTab extends GetWidget<NetworkController> {
                           if (user.userId != null) {
                             final myUid =
                                 LocalStorageService().getUserID() ?? '';
-                            final myName =
-                                user.personalInfo?.firstName ?? 'A user';
 
                             if (myUid.isNotEmpty) {
                               // Use the new profile view notification method with daily frequency limiting
                               await NotificationService.triggerProfileViewNotification(
                                 receiverId: user.userId!,
                                 viewingUserId: myUid,
-                                senderName: myName,
                               );
                             }
                           }
@@ -340,223 +337,66 @@ class ContactsTab extends GetWidget<NetworkController> {
                                       )
                                       .toList(),
                                 ),
-                              // Action Button
-                              SizedBox(height: 4),
-                              Obx(() {
-                                final isConnected =
-                                    controller.isConnected[user.userId!] ??
-                                    true;
-                                final isCurrentlyConnected =
-                                    isConnected &&
-                                    controller.isConnected[user.userId!] ==
-                                        true;
 
-                                return GestureDetector(
-                                  onTap: () {
-                                    if (isCurrentlyConnected) {
-                                      showConfirmDialog(
-                                        title: 'Disconnect',
-                                        content:
-                                            'Are you sure you want to disconnect from ${name}?',
-                                        onConfirm: () {
-                                          controller.disconnectUser(
-                                            user.userId!,
-                                          );
-                                        },
-                                      );
-                                    } else if (user.userId != null) {
-                                      controller.connectUserFromConnection(
-                                        user,
-                                      );
-                                    }
-                                  },
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: EdgeInsets.symmetric(vertical: 11),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
-                                      color: isCurrentlyConnected
-                                          ? primaryColor.withValues(alpha: 0.1)
-                                          : primaryColor,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        isCurrentlyConnected
-                                            ? 'Disconnect'
-                                            : 'Connect',
-                                        style: AppTextStyle.semiBoldTextStyle
-                                            .copyWith(
-                                              fontSize: 13,
-                                              color: isCurrentlyConnected
-                                                  ? primaryColor
-                                                  : Colors.white,
-                                              letterSpacing: 0.3,
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }),
+                              // Obx(() {
+                              //   final isConnected =
+                              //       controller.isConnected[user.userId!] ??
+                              //       true;
+                              //   final isCurrentlyConnected =
+                              //       isConnected &&
+                              //       controller.isConnected[user.userId!] ==
+                              //           true;
+
+                              //   return GestureDetector(
+                              //     onTap: () {
+                              //       if (isCurrentlyConnected) {
+                              //         showConfirmDialog(
+                              //           title: 'Disconnect',
+                              //           content:
+                              //               'Are you sure you want to disconnect from ${name}?',
+                              //           onConfirm: () {
+                              //             controller.disconnectUser(
+                              //               user.userId!,
+                              //             );
+                              //           },
+                              //         );
+                              //       } else if (user.userId != null) {
+                              //         controller.connectUserFromConnection(
+                              //           user,
+                              //         );
+                              //       }
+                              //     },
+                              //     child: Container(
+                              //       width: double.infinity,
+                              //       padding: EdgeInsets.symmetric(vertical: 11),
+                              //       decoration: BoxDecoration(
+                              //         borderRadius: BorderRadius.circular(10),
+                              //         color: isCurrentlyConnected
+                              //             ? primaryColor.withValues(alpha: 0.1)
+                              //             : primaryColor,
+                              //       ),
+                              //       child: Center(
+                              //         child: Text(
+                              //           isCurrentlyConnected
+                              //               ? 'Disconnect'
+                              //               : 'Connect',
+                              //           style: AppTextStyle.semiBoldTextStyle
+                              //               .copyWith(
+                              //                 fontSize: 13,
+                              //                 color: isCurrentlyConnected
+                              //                     ? primaryColor
+                              //                     : Colors.white,
+                              //                 letterSpacing: 0.3,
+                              //               ),
+                              //         ),
+                              //       ),
+                              //     ),
+                              //   );
+                              // }),
                             ],
                           ),
                         ),
                       );
-                // Container(
-                //     margin: EdgeInsets.only(bottom: 12),
-                //     padding: EdgeInsets.all(12),
-                //     decoration: BoxDecoration(
-                //       color: Colors.white,
-                //       borderRadius: BorderRadius.circular(12),
-                //       border: Border.all(
-                //         color: Colors.grey.withValues(alpha: 0.2),
-                //       ),
-                //       boxShadow: [
-                //         BoxShadow(
-                //           color: Colors.grey.withValues(alpha: 0.1),
-                //           blurRadius: 4,
-                //           offset: Offset(0, 2),
-                //         ),
-                //       ],
-                //     ),
-                //     child: Row(
-                //       children: [
-                //         ClipRRect(
-                //           borderRadius: BorderRadius.circular(100),
-                //           child: SizedBox(
-                //             width: 60,
-                //             height: 60,
-                //             child: Image.network(
-                //               imageUrl,
-                //               fit: BoxFit.cover,
-                //               errorBuilder: (context, error, stackTrace) {
-                //                 return Image.asset(
-                //                   'assets/images/Rectangle.png',
-                //                   fit: BoxFit.cover,
-                //                 );
-                //               },
-                //             ),
-                //           ),
-                //         ),
-                //         SizedBox(width: 12),
-                //         Expanded(
-                //           child: Column(
-                //             crossAxisAlignment: CrossAxisAlignment.start,
-                //             children: [
-                //               Text(
-                //                 name,
-                //                 style: TextStyle(
-                //                   fontSize: 16,
-                //                   fontWeight: FontWeight.bold,
-                //                 ),
-                //               ),
-                //               Text(
-                //                 "$title${title.isNotEmpty && company.isNotEmpty ? '\n' : ''}$company",
-                //                 style: TextStyle(
-                //                   fontSize: 14,
-                //                   color: Colors.grey[700],
-                //                 ),
-                //               ),
-                //             ],
-                //           ),
-                //         ),
-                //         PopupMenuButton<String>(
-                //           onSelected: (value) async {
-                //             if (value == 'set_profile') {
-                //               // Show profile selector
-                //               Get.bottomSheet(
-                //                 Container(
-                //                   height: Get.height * 0.5,
-                //                   color: Colors.white,
-                //                   child: Column(
-                //                     children: [
-                //                       Padding(
-                //                         padding: const EdgeInsets.all(16.0),
-                //                         child: Text(
-                //                           "Select Profile for $name",
-                //                           style: TextStyle(
-                //                             fontSize: 18,
-                //                             fontWeight: FontWeight.bold,
-                //                           ),
-                //                         ),
-                //                       ),
-                //                       Expanded(
-                //                         child: FutureBuilder<List<UserProfileModel>>(
-                //                           future:
-                //                               Get.find<
-                //                                     DirectoryController
-                //                                   >()
-                //                                   .fetchMyProfiles(),
-                //                           builder: (context, snapshot) {
-                //                             if (!snapshot.hasData) {
-                //                               return Center(
-                //                                 child:
-                //                                     CircularProgressIndicator(),
-                //                               );
-                //                             }
-                //                             final profiles = snapshot.data!;
-                //                             return ListView.builder(
-                //                               itemCount: profiles.length,
-                //                               itemBuilder: (context, index) {
-                //                                 final p = profiles[index];
-                //                                 return ListTile(
-                //                                   leading: CircleAvatar(
-                //                                     backgroundImage:
-                //                                         p
-                //                                                 .personalInfo
-                //                                                 ?.profileImage !=
-                //                                             null
-                //                                         ? FileImage(
-                //                                             File(
-                //                                               p
-                //                                                   .personalInfo!
-                //                                                   .profileImage!,
-                //                                             ),
-                //                                           )
-                //                                         : null,
-                //                                   ),
-                //                                   title: Text(p.cardName),
-                //                                   subtitle: Text(
-                //                                     "${p.personalInfo?.firstName} ${p.personalInfo?.lastName}",
-                //                                   ),
-                //                                   onTap: () {
-                //                                     Get.find<
-                //                                           DirectoryController
-                //                                         >()
-                //                                         .setP2PProfile(
-                //                                           user.userId!,
-                //                                           p.profileId!,
-                //                                         );
-                //                                     Get.back();
-                //                                   },
-                //                                 );
-                //                               },
-                //                             );
-                //                           },
-                //                         ),
-                //                       ),
-                //                     ],
-                //                   ),
-                //                 ),
-                //               );
-                //             } else if (value == 'view_profile') {
-                //               controller.memberProfile.value = user;
-                //               Get.to(() => MemberProfileView());
-                //             }
-                //           },
-                //           itemBuilder: (context) => [
-                //             PopupMenuItem(
-                //               value: 'set_profile',
-                //               child: Text("Set Profile for this user"),
-                //             ),
-                //             PopupMenuItem(
-                //               value: 'view_profile',
-                //               child: Text("View Profile"),
-                //             ),
-                //           ],
-                //         ),
-                //       ],
-                //     ),
-                //   );
               },
             );
           }),

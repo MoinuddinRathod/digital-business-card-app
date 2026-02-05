@@ -825,9 +825,40 @@ class DatabaseHelper {
       limit: 1,
     );
 
-    if (maps.isEmpty) return null;
-    log("data : : : : : : : : : : : : :----- >>>> \n${maps.first.toString()}");
-    return _profileFromMap(maps.first);
+    if (maps.isNotEmpty) {
+      log('✅ Primary profile found locally for userId=$userId');
+      return _profileFromMap(maps.first);
+    }
+
+    // Fallback: Check Firestore if not found locally
+    log('⚠️ Primary profile not found locally, checking Firestore...');
+    final firestore = FirebaseFirestore.instance;
+    try {
+      final snapshot = await firestore
+          .collection('users')
+          .doc(userId)
+          .collection('profiles')
+          .where('isPrimary', isEqualTo: true)
+          .where('isDeleted', isEqualTo: false)
+          .limit(1)
+          .get();
+
+      if (snapshot.docs.isNotEmpty) {
+        log('✅ Primary profile found in Firestore for userId=$userId');
+        final profile = UserProfileModel.fromFirestore(
+          snapshot.docs.first.data(),
+        );
+        // Save to local database for future use
+        await saveProfiles([profile]);
+        return profile;
+      }
+
+      log('❌ Primary profile not found in Firestore either');
+      return null;
+    } catch (e) {
+      log('ERROR fetching primary profile from Firestore: $e');
+      return null;
+    }
   }
 
   // ==================== Sync Metadata ====================
@@ -1132,9 +1163,33 @@ class DatabaseHelper {
         limit: 1,
       );
 
-      if (result.isEmpty) return null;
+      if (result.isNotEmpty) {
+        log('✅ Selected profile found locally for userId=$targetUserId');
+        return _profileFromMap(result.first);
+      }
 
-      return _profileFromMap(result.first);
+      // Fallback: Check Firestore if not found locally
+      log('⚠️ Selected profile not found locally, checking Firestore...');
+      final firestore = FirebaseFirestore.instance;
+      final profileDoc = await firestore
+          .collection('users')
+          .doc(targetUserId)
+          .collection('profiles')
+          .doc(selectedProfileId)
+          .get();
+
+      if (profileDoc.exists) {
+        log('✅ Selected profile found in Firestore for userId=$targetUserId');
+        final profile = UserProfileModel.fromFirestore(
+          profileDoc.data() as Map<String, dynamic>,
+        );
+        // Save to local database for future use
+        await saveProfiles([profile]);
+        return profile;
+      }
+
+      log('❌ Selected profile not found in Firestore either');
+      return null;
     } catch (e) {
       log(
         "ERROR :::: (fetchUserProfileBySelectedProfile) --->>> $e.toString()",

@@ -434,10 +434,10 @@ class NotificationService {
   }
 
   /// Trigger profile view notification with daily frequency limiting
+  /// Uses the profile that the target user has selected to view the sender's profile
   static Future<void> triggerProfileViewNotification({
     required String receiverId,
     required String viewingUserId,
-    required String senderName,
   }) async {
     // Validate inputs
     if (viewingUserId == receiverId) {
@@ -453,9 +453,7 @@ class NotificationService {
     }
 
     try {
-      log(
-        '👀 PROFILE VIEW | Viewer: $viewingUserId → Target: $receiverId ($senderName)',
-      );
+      log('👀 PROFILE VIEW | Viewer: $viewingUserId → Target: $receiverId');
 
       // Step 1: Check daily frequency limit
       log('🔍 Checking daily frequency limit...');
@@ -483,6 +481,38 @@ class NotificationService {
       }
 
       log('✅ Receiver verified: $receiverId');
+
+      // Step 2b: Get sender name from the profile that target user selected
+      log('📋 Fetching sender profile name...');
+      String senderName = 'Someone';
+
+      // Get the profile that the target user has selected to view the viewer
+      final selectedProfile = await DatabaseHelper.instance
+          .fetchUserProfileBySelectedProfile(
+            userId: viewingUserId,
+            targetUserId: receiverId,
+          );
+
+      if (selectedProfile != null) {
+        senderName = selectedProfile.cardName.isNotEmpty
+            ? selectedProfile.cardName
+            : '${selectedProfile.personalInfo?.firstName ?? ''} ${selectedProfile.personalInfo?.lastName ?? ''}'
+                  .trim();
+        log('✅ Sender profile found: $senderName');
+      } else {
+        // Fallback to primary profile if no selected profile found
+        log('⚠️ No selected profile found, falling back to primary profile');
+        final primaryProfile = await DatabaseHelper.instance.getPrimaryProfile(
+          viewingUserId,
+        );
+
+        if (primaryProfile != null) {
+          senderName =
+              '${primaryProfile.personalInfo?.firstName ?? ''} ${primaryProfile.personalInfo?.lastName ?? ''}'
+                  .trim();
+          log('✅ Primary profile used: $senderName');
+        }
+      }
 
       // Step 3: Save notification to Firestore
       log('💾 Saving notification...');
@@ -525,7 +555,9 @@ class NotificationService {
         targetUserId: receiverId,
       );
 
-      log('✅ COMPLETE | Profile view notification sent and tracked');
+      log(
+        '✅ COMPLETE | Profile view notification sent and tracked | Sender: $senderName',
+      );
     } catch (e) {
       log('❌ ERROR in profile view notification: $e');
     }

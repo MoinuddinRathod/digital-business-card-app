@@ -1,115 +1,8 @@
-// import 'package:flutter/material.dart';
-// import 'package:get/get.dart';
-
-// import '../../core/app_routes.dart';
-// import '../../notifications/views/notifications_screen.dart'
-//     show NotificationsScreen;
-// import '../../widgets/business_card_widget.dart';
-// import '../controllers/dashboard_controller.dart';
-// import 'card_view.dart';
-
-// class DashboardScreen extends GetWidget<DashboardController> {
-//   const DashboardScreen({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       backgroundColor: Colors.transparent,
-//       body: SafeArea(
-//         bottom: false,
-//         child: Column(
-//           children: [
-//             Padding(
-//               padding: const EdgeInsets.symmetric(
-//                 horizontal: 24.0,
-//                 vertical: 8.0,
-//               ),
-//               child: Row(
-//                 mainAxisAlignment: MainAxisAlignment.end,
-//                 children: [
-//                   GestureDetector(
-//                     onTap: () {
-//                       Get.toNamed(AppRoutes.addEditProfileScreen);
-//                     },
-//                     child: Container(
-//                       decoration: BoxDecoration(
-//                         color: Colors.lightGreen,
-//                         borderRadius: BorderRadius.circular(8.0),
-//                       ),
-//                       padding: EdgeInsets.all(4.0),
-//                       child: Icon(Icons.add),
-//                     ),
-//                   ),
-//                   SizedBox(width: 12.0),
-
-//                   GestureDetector(
-//                     onTap: () {
-//                       Get.to(() => NotificationsScreen());
-//                     },
-//                     child: Container(
-//                       decoration: BoxDecoration(
-//                         color: Colors.lightGreen,
-//                         borderRadius: BorderRadius.circular(8.0),
-//                       ),
-//                       padding: EdgeInsets.all(4.0),
-//                       child: Icon(Icons.notifications),
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//             SizedBox(height: 16.0),
-
-//             SizedBox(
-//               height: MediaQuery.of(context).size.height * 0.72,
-//               child: Obx(
-//                 () => controller.isLoading.value
-//                     ? Center(child: CircularProgressIndicator())
-//                     : ListView.builder(
-//                         padding: EdgeInsets.only(left: 16.0),
-//                         shrinkWrap: true,
-//                         itemCount: controller.profiles.length,
-//                         scrollDirection: Axis.horizontal,
-//                         itemBuilder: (context, index) {
-//                           final profile = controller.profiles[index];
-//                           return Padding(
-//                             padding: const EdgeInsets.only(right: 16.0),
-//                             child: GestureDetector(
-//                               onTap: () {
-//                                 controller.setProfile(profile);
-//                                 Get.to(CardView());
-//                               },
-//                               child: businessCardWidget(
-//                                 context,
-//                                 index: index + 1,
-//                                 profile: profile,
-//                               ),
-//                             ),
-//                           );
-//                         },
-//                       ),
-//               ),
-//             ),
-
-//             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-//               ],
-//             ),
-//             // SizedBox(height: 60),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
-
-/// Dashboard Screen from claudeimport 'package:flutter/material.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/app_routes.dart';
+import '../../notifications/controllers/notification_controller.dart';
 import '../../notifications/views/notifications_screen.dart'
     show NotificationsScreen;
 import '../../profile/controllers/profile_setup_controller.dart';
@@ -146,9 +39,9 @@ class DashboardScreen extends GetWidget<DashboardController> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(
+              padding: EdgeInsets.symmetric(
                 horizontal: 24.0,
-                vertical: 8.0,
+                vertical: MediaQuery.of(context).size.height * 0.72 * 0.001,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -169,8 +62,10 @@ class DashboardScreen extends GetWidget<DashboardController> {
                   ),
                   SizedBox(width: 12.0),
                   GestureDetector(
-                    onTap: () {
+                    onTap: () async {
                       Get.to(() => NotificationsScreen());
+                      await Get.find<NotificationController>()
+                          .fetchNotifications();
                     },
                     child: Container(
                       decoration: BoxDecoration(
@@ -184,7 +79,6 @@ class DashboardScreen extends GetWidget<DashboardController> {
                 ],
               ),
             ),
-            SizedBox(height: 4.0),
 
             // Card List with PageView for better control
             SizedBox(
@@ -208,8 +102,11 @@ class DashboardScreen extends GetWidget<DashboardController> {
                               scale: isCentered ? 1.0 : 0.9,
                               duration: Duration(milliseconds: 300),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16.0,
+                                padding: EdgeInsets.symmetric(
+                                  vertical:
+                                      MediaQuery.of(context).size.height *
+                                      0.72 *
+                                      0.05,
                                 ),
                                 child: GestureDetector(
                                   onTap: () {
@@ -303,7 +200,7 @@ class DashboardScreen extends GetWidget<DashboardController> {
                 );
               }),
             ),
-            SizedBox(height: 20),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.72 * 0.01),
           ],
         ),
       ),

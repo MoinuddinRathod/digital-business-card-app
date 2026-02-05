@@ -8,7 +8,6 @@ import '../../core/services/local_storage_service.dart';
 import '../../contact_sync/data/models/contact_model.dart';
 import '../../profile/models/user_profile_model.dart';
 import '../../widgets/loading_dialogue.dart';
-import 'dart:math' hide log;
 import '../views/member_profile_view.dart';
 import '../services/local_db_service.dart';
 import '../../notifications/services/notification_service.dart';
@@ -232,7 +231,6 @@ class NetworkController extends GetxController
 
         if (profile != null) {
           profile.userId = targetUserId;
-
           return profile;
         } else {
           // Fallback: If absolutely nothing found, create dummy or skip
@@ -717,13 +715,6 @@ class NetworkController extends GetxController
             .collection('connections')
             .doc(myUid);
 
-        final myConnDoc = await transaction.get(myConnectionRef);
-        final targetConnDoc = await transaction.get(targetConnectionRef);
-
-        // if (myConnDoc.exists || targetConnDoc.exists) {
-        //   return;
-        // }
-
         // Write My Connection (Me -> Target)
         transaction.set(myConnectionRef, {
           'uid': targetUid,
@@ -837,7 +828,6 @@ class NetworkController extends GetxController
       await NotificationService.triggerProfileViewNotification(
         receiverId: targetUserId,
         viewingUserId: myUid,
-        senderName: myName,
       );
     } catch (e) {
       log("❌ ERROR in trackProfileView: $e");

@@ -5,6 +5,7 @@ import '../../profile/models/user_profile_model.dart';
 import '../../network/widgets/directory_selection_dialog.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_textstyles.dart';
+import '../../widgets/confirm_dialogue.dart';
 import '../../widgets/global_bg.dart';
 import '../controllers/directory_controller.dart';
 import '../controllers/network_controller.dart';
@@ -84,6 +85,19 @@ class MemberProfileView extends GetWidget<NetworkController> {
                           );
                           Navigator.pop(context);
                         }
+
+                        if (isConnected) {
+                          if (userId != null) {
+                            showConfirmDialog(
+                              title: 'Disconnect',
+                              content:
+                                  'Are you sure you want to disconnect from ${controller.memberProfile.value.personalInfo?.firstName} ${controller.memberProfile.value.personalInfo?.lastName}?',
+                              onConfirm: () {
+                                controller.disconnectUser(userId);
+                              },
+                            );
+                          }
+                        }
                       },
                       child: Obx(() {
                         final userId = controller.memberProfile.value.userId;
@@ -127,7 +141,7 @@ class MemberProfileView extends GetWidget<NetworkController> {
                                 ),
                                 child: Icon(
                                   isConnected
-                                      ? Icons.check_circle
+                                      ? Icons.person_remove
                                       : Icons.person_add,
                                   size: 20,
                                   color: isConnected
@@ -141,7 +155,7 @@ class MemberProfileView extends GetWidget<NetworkController> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Connect',
+                                      isConnected ? 'Disconnect' : 'Connect',
                                       style: AppTextStyle.boldTextStyle
                                           .copyWith(
                                             fontSize: 16,
@@ -152,7 +166,7 @@ class MemberProfileView extends GetWidget<NetworkController> {
                                     ),
                                     Text(
                                       isConnected
-                                          ? 'Already connected'
+                                          ? 'remove from network'
                                           : 'Add to network',
                                       style: AppTextStyle.regularStyle.copyWith(
                                         fontSize: 12,
@@ -690,7 +704,7 @@ class MemberProfileView extends GetWidget<NetworkController> {
               ),
               actions: [
                 IconButton(
-                  icon: Icon(Icons.more_vert, color: primaryColor),
+                  icon: Icon(Icons.more_horiz, color: primaryColor),
                   onPressed: () {
                     _showActionsBottomSheet(context);
                   },

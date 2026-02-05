@@ -81,6 +81,7 @@ class FirstTimeCardPreview extends GetWidget<ProfileSetupController> {
                       ),
                       child: PrimaryButton(
                         text: FINISH_SETUP.tr,
+                        isEnable: controller.isLoading.value == false,
                         isLoading: controller.isLoading.value,
                         onTap: () async {
                           String? userId = LocalStorageService().getUserID();

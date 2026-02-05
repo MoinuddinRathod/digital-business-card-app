@@ -108,7 +108,9 @@ class DirectoryScreen extends GetView<DirectoryController> {
               Expanded(
                 child: Obx(() {
                   final profiles = controller.filteredMemberProfiles;
-                  if (!controller.isLoadingMembers.value && profiles.isEmpty) {
+                  if (!controller.isLoadingMembers.value &&
+                      profiles.isEmpty &&
+                      controller.directorySearchQuery.value.isNotEmpty) {
                     return Center(child: Text("No matching members found."));
                   }
 
@@ -120,7 +122,7 @@ class DirectoryScreen extends GetView<DirectoryController> {
                     itemCount: profiles.length,
                     itemBuilder: (context, index) {
                       final profile = profiles[index];
-                      log(profile.userId ?? 'no user id found ----;;;');
+
                       // Find member for this profile
                       final member = controller.getMemberByUserId(
                         profile.userId ?? '',
